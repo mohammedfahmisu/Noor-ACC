@@ -1,0 +1,40 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المصروفات - MicroPOS</title><link rel="stylesheet" href="css/style.css"><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"></head><body class="rtl app">
+<div class="sidebar">
+  <div class="brand"><img src="assets/logo.svg" class="logo" alt="logo"><div><strong>MicroPOS</strong><div class="muted small">v2.0</div></div></div>
+  <ul class="nav">
+    <li><a href="index.html"><i class="fa fa-home"></i> اللوحة</a></li>
+    <li><a href="inventory.html"><i class="fa fa-box"></i> المخزون</a></li>
+    <li><a href="customers.html"><i class="fa fa-users"></i> العملاء</a></li>
+    <li><a href="suppliers.html"><i class="fa fa-truck"></i> الموردون</a></li>
+    <li><a href="sales.html"><i class="fa fa-file-invoice-dollar"></i> فواتير البيع</a></li>
+    <li><a href="purchases.html"><i class="fa fa-cart-shopping"></i> فواتير الشراء</a></li>
+    <li><a href="cash.html"><i class="fa fa-wallet"></i> الصندوق والدفعات</a></li>
+    <li><a href="expenses.html"><i class="fa fa-money-bill-wave"></i> المصروفات</a></li>
+    <li><a href="reports.html"><i class="fa fa-chart-line"></i> التقارير</a></li>
+    <li><a href="settings.html"><i class="fa fa-gear"></i> الإعدادات</a></li>
+    <li><a href="login.html" id="logoutBtn" class="danger"><i class="fa fa-sign-out-alt"></i> تسجيل خروج</a></li>
+  </ul>
+</div>
+
+<div class="main"><header class="topbar card"><h3>المصروفات</h3></header><main class="container"><section class="card">
+  <div class="row"><button class="btn primary" id="addBtn">إضافة مصروف</button></div>
+  <table class="table" id="tbl"><thead><tr><th>التصنيف</th><th>الوصف</th><th>المبلغ</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+</section></main></div>
+
+<div class="modal" id="modal"><div class="modal-card"><h3>إضافة مصروف</h3><label>التصنيف</label><input id="e_cat"><label>الوصف</label><input id="e_desc"><label>المبلغ</label><input id="e_amount" type="number" step="0.01"><div class="row"><button class="btn primary" id="saveE">حفظ</button><button class="btn ghost" id="cancelE">إلغاء</button></div></div></div>
+
+<script>
+if(localStorage.getItem('micropos_user')!=='admin'){ location.href='login.html'; }
+function loadData(){ return JSON.parse(localStorage.getItem('micropos_data')||'{}'); }
+function saveData(d){ localStorage.setItem('micropos_data', JSON.stringify(d)); }
+document.getElementById && document.getElementById('logoutBtn') && (document.getElementById('logoutBtn').addEventListener('click', function(){ localStorage.removeItem('micropos_user'); location.href='login.html'; }));
+</script>
+
+<script>
+function load(){ const d=loadData(); const tbody=document.querySelector('#tbl tbody'); tbody.innerHTML=''; (d.expenses||[]).forEach(e=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${e.cat}</td><td>${e.desc}</td><td>${e.amount}</td><td><button class="btn small red" onclick="del(${e.id})">حذف</button></td>`; tbody.appendChild(tr); }); }
+load();
+document.getElementById('addBtn').addEventListener('click', ()=>{ document.getElementById('modal').style.display='flex'; });
+document.getElementById('cancelE').addEventListener('click', ()=>{ document.getElementById('modal').style.display='none'; });
+document.getElementById('saveE').addEventListener('click', ()=>{ const cat=document.getElementById('e_cat').value; const desc=document.getElementById('e_desc').value; const amount=parseFloat(document.getElementById('e_amount').value)||0; const d=loadData(); d.expenses=d.expenses||[]; d.expenses.push({id:Date.now(),cat,desc,amount}); saveData(d); document.getElementById('modal').style.display='none'; load(); });
+function del(id){ if(!confirm('حذف المصروف؟')) return; const d=loadData(); d.expenses = (d.expenses||[]).filter(x=>x.id!=id); saveData(d); load(); }
+</script></body></html>

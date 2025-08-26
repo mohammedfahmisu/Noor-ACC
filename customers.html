@@ -1,0 +1,43 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>العملاء - MicroPOS</title><link rel="stylesheet" href="css/style.css"><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"></head><body class="rtl app">
+<div class="sidebar">
+  <div class="brand"><img src="assets/logo.svg" class="logo" alt="logo"><div><strong>MicroPOS</strong><div class="muted small">v2.0</div></div></div>
+  <ul class="nav">
+    <li><a href="index.html"><i class="fa fa-home"></i> اللوحة</a></li>
+    <li><a href="inventory.html"><i class="fa fa-box"></i> المخزون</a></li>
+    <li><a href="customers.html"><i class="fa fa-users"></i> العملاء</a></li>
+    <li><a href="suppliers.html"><i class="fa fa-truck"></i> الموردون</a></li>
+    <li><a href="sales.html"><i class="fa fa-file-invoice-dollar"></i> فواتير البيع</a></li>
+    <li><a href="purchases.html"><i class="fa fa-cart-shopping"></i> فواتير الشراء</a></li>
+    <li><a href="cash.html"><i class="fa fa-wallet"></i> الصندوق والدفعات</a></li>
+    <li><a href="expenses.html"><i class="fa fa-money-bill-wave"></i> المصروفات</a></li>
+    <li><a href="reports.html"><i class="fa fa-chart-line"></i> التقارير</a></li>
+    <li><a href="settings.html"><i class="fa fa-gear"></i> الإعدادات</a></li>
+    <li><a href="login.html" id="logoutBtn" class="danger"><i class="fa fa-sign-out-alt"></i> تسجيل خروج</a></li>
+  </ul>
+</div>
+
+<div class="main"><header class="topbar card"><h3>العملاء</h3></header><main class="container"><section class="card">
+  <div class="row"><button class="btn primary" id="addBtn">إضافة عميل</button><input id="search" placeholder="ابحث..." /></div>
+  <table class="table" id="tbl"><thead><tr><th>الاسم</th><th>هاتف</th><th>الرصيد</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+</section></main></div>
+
+<div class="modal" id="modal"><div class="modal-card"><h3 id="mTitle">إضافة عميل</h3><label>الاسم</label><input id="c_name"><label>الهاتف</label><input id="c_phone"><div class="row"><button class="btn primary" id="saveC">حفظ</button><button class="btn ghost" id="cancelC">إلغاء</button></div></div></div>
+
+
+<script>
+if(localStorage.getItem('micropos_user')!=='admin'){ location.href='login.html'; }
+function loadData(){ return JSON.parse(localStorage.getItem('micropos_data')||'{}'); }
+function saveData(d){ localStorage.setItem('micropos_data', JSON.stringify(d)); }
+document.getElementById && document.getElementById('logoutBtn') && (document.getElementById('logoutBtn').addEventListener('click', function(){ localStorage.removeItem('micropos_user'); location.href='login.html'; }));
+</script>
+
+<script>
+function load(){ const d=loadData(); const cs=d.customers||[]; const tbody=document.querySelector('#tbl tbody'); tbody.innerHTML=''; cs.forEach(c=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${c.name}</td><td>${c.phone||''}</td><td>${c.balance||0}</td><td><button class="btn small yellow" onclick="editC(${c.id})">تعديل</button> <button class="btn small red" onclick="delC(${c.id})">حذف</button> <button class="btn small" onclick="viewLedger(${c.id})">كشف حساب</button></td>`; tbody.appendChild(tr); }); }
+load();
+document.getElementById('addBtn').addEventListener('click', ()=>{ document.getElementById('modal').style.display='flex'; document.getElementById('mTitle').textContent='إضافة عميل'; document.getElementById('saveC').dataset.id=''; });
+document.getElementById('cancelC').addEventListener('click', ()=>{ document.getElementById('modal').style.display='none'; });
+document.getElementById('saveC').addEventListener('click', ()=>{ const id=document.getElementById('saveC').dataset.id; const name=document.getElementById('c_name').value.trim(); const phone=document.getElementById('c_phone').value.trim(); if(!name){ alert('أدخل اسم'); return; } const d=loadData(); d.customers=d.customers||[]; if(id){ const idx=d.customers.findIndex(x=>x.id==id); if(idx>=0) d.customers[idx] = {...d.customers[idx],name,phone}; } else { d.customers.push({id:Date.now(),name,phone,balance:0}); } saveData(d); document.getElementById('modal').style.display='none'; load(); });
+function editC(id){ const d=loadData(); const c=(d.customers||[]).find(x=>x.id==id); if(c){ document.getElementById('modal').style.display='flex'; document.getElementById('mTitle').textContent='تعديل عميل'; document.getElementById('c_name').value=c.name; document.getElementById('c_phone').value=c.phone||''; document.getElementById('saveC').dataset.id=id; } }
+function delC(id){ if(!confirm('حذف العميل؟')) return; const d=loadData(); d.customers = (d.customers||[]).filter(x=>x.id!=id); saveData(d); load(); }
+function viewLedger(id){ localStorage.setItem('ledger_id', id); location.href='reports.html?ledger=client'; }
+</script></body></html>

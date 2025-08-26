@@ -1,0 +1,59 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فواتير الشراء - MicroPOS</title><link rel="stylesheet" href="css/style.css"><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"></head><body class="rtl app">
+<div class="sidebar">
+  <div class="brand"><img src="assets/logo.svg" class="logo" alt="logo"><div><strong>MicroPOS</strong><div class="muted small">v2.0</div></div></div>
+  <ul class="nav">
+    <li><a href="index.html"><i class="fa fa-home"></i> اللوحة</a></li>
+    <li><a href="inventory.html"><i class="fa fa-box"></i> المخزون</a></li>
+    <li><a href="customers.html"><i class="fa fa-users"></i> العملاء</a></li>
+    <li><a href="suppliers.html"><i class="fa fa-truck"></i> الموردون</a></li>
+    <li><a href="sales.html"><i class="fa fa-file-invoice-dollar"></i> فواتير البيع</a></li>
+    <li><a href="purchases.html"><i class="fa fa-cart-shopping"></i> فواتير الشراء</a></li>
+    <li><a href="cash.html"><i class="fa fa-wallet"></i> الصندوق والدفعات</a></li>
+    <li><a href="expenses.html"><i class="fa fa-money-bill-wave"></i> المصروفات</a></li>
+    <li><a href="reports.html"><i class="fa fa-chart-line"></i> التقارير</a></li>
+    <li><a href="settings.html"><i class="fa fa-gear"></i> الإعدادات</a></li>
+    <li><a href="login.html" id="logoutBtn" class="danger"><i class="fa fa-sign-out-alt"></i> تسجيل خروج</a></li>
+  </ul>
+</div>
+
+<div class="main"><header class="topbar card"><h3>فواتير الشراء</h3></header><main class="container"><section class="card">
+  <div class="row"><button class="btn primary" id="newInv">فاتورة شراء جديدة</button></div>
+  <table class="table" id="tbl"><thead><tr><th>رقم</th><th>المورد</th><th>الإجمالي</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+</section></main></div>
+
+<div class="modal" id="invModal"><div class="modal-card large"><h3 id="invTitle">فاتورة شراء جديدة</h3>
+<label>اختيار مورد</label><select id="inv_supplier"></select>
+<table class="table" id="invItems"><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+<button class="btn" id="addItem">إضافة صنف</button>
+<label>الضريبة (%)</label><input id="inv_tax" type="number" value="0">
+<div class="row"><button class="btn primary" id="saveInv">حفظ</button><button class="btn ghost" id="cancelInv">إلغاء</button></div>
+</div></div>
+
+<script>
+if(localStorage.getItem('micropos_user')!=='admin'){ location.href='login.html'; }
+function loadData(){ return JSON.parse(localStorage.getItem('micropos_data')||'{}'); }
+function saveData(d){ localStorage.setItem('micropos_data', JSON.stringify(d)); }
+document.getElementById && document.getElementById('logoutBtn') && (document.getElementById('logoutBtn').addEventListener('click', function(){ localStorage.removeItem('micropos_user'); location.href='login.html'; }));
+</script>
+
+<script>
+function load(){ const d=loadData(); const tbl=document.querySelector('#tbl tbody'); tbl.innerHTML=''; (d.purchases||[]).forEach(s=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${s.id}</td><td>${s.supplierName||''}</td><td>${s.total||0}</td><td><button class="btn small yellow" onclick="editInv(${s.id})">تعديل</button> <button class="btn small red" onclick="delInv(${s.id})">حذف</button></td>`; tbl.appendChild(tr); }); }
+load();
+document.getElementById('newInv').addEventListener('click', ()=>{ openInv(); });
+
+function openInv(inv){ document.getElementById('invModal').style.display='flex'; const d=loadData(); const sel = document.getElementById('inv_supplier'); sel.innerHTML=''; (d.suppliers||[]).forEach(c=> sel.innerHTML += `<option value="${c.id}">${c.name}</option>`); document.getElementById('invItems').querySelector('tbody').innerHTML=''; if(inv){ document.getElementById('invTitle').textContent='تعديل فاتورة شراء'; document.getElementById('saveInv').dataset.id=inv.id; document.getElementById('inv_tax').value=inv.tax||0; document.getElementById('inv_supplier').value = inv.supplierId||''; (inv.items||[]).forEach(addRowFromItem); } else { document.getElementById('invTitle').textContent='فاتورة شراء جديدة'; document.getElementById('saveInv').dataset.id=''; document.getElementById('inv_tax').value = (loadData().settings||{}).tax||0; } }
+
+document.getElementById('addItem').addEventListener('click', ()=> { const tbody = document.getElementById('invItems').querySelector('tbody'); const tr = document.createElement('tr'); tr.innerHTML = `<td><select class="itemSel"></select></td><td><input class="itemQty" type="number" value="1"></td><td><input class="itemPrice" type="number" step="0.01"></td><td class="itemTotal">0</td><td><button class="btn small red" onclick="this.closest('tr').remove();calcTotals();">حذف</button></td>`; tbody.appendChild(tr); populateItemSelect(tr.querySelector('.itemSel')); tbody.querySelectorAll('input, select').forEach(el=> el.addEventListener('input', calcTotals)); });
+
+function populateItemSelect(sel){ const d=loadData(); sel.innerHTML = '<option value="">-- اختر --</option>'; (d.products||[]).forEach(p=> sel.innerHTML += `<option data-price="${p.price}" value="${p.id}">${p.name}</option>`); sel.addEventListener('change', function(){ const opt = sel.selectedOptions[0]; if(opt) sel.closest('tr').querySelector('.itemPrice').value = opt.dataset.price||0; calcTotals(); }); }
+
+function addRowFromItem(it){ const tbody = document.getElementById('invItems').querySelector('tbody'); const tr = document.createElement('tr'); tr.innerHTML = `<td><select class="itemSel"></select></td><td><input class="itemQty" type="number" value="${it.qty||1}"></td><td><input class="itemPrice" type="number" step="0.01" value="${it.price||0}"></td><td class="itemTotal">0</td><td><button class="btn small red" onclick="this.closest('tr').remove();calcTotals();">حذف</button></td>`; tbody.appendChild(tr); populateItemSelect(tr.querySelector('.itemSel')); const sel = tr.querySelector('.itemSel'); sel.value = it.productId||''; tr.querySelector('.itemPrice').value = it.price||0; tr.querySelector('.itemQty').value = it.qty||1; tbody.querySelectorAll('input, select').forEach(el=> el.addEventListener('input', calcTotals)); calcTotals(); }
+
+function calcTotals(){ const rows = document.querySelectorAll('#invItems tbody tr'); let subtotal = 0; rows.forEach(r=>{ const qty = parseFloat(r.querySelector('.itemQty').value)||0; const price = parseFloat(r.querySelector('.itemPrice').value)||0; const total = qty * price; r.querySelector('.itemTotal').textContent = total.toFixed(2); subtotal += total; }); const tax = parseFloat(document.getElementById('inv_tax').value)||0; const total = subtotal + (subtotal * tax/100); document.getElementById('invTitle').textContent = 'الإجمالي: ' + total.toFixed(2); return {subtotal,total}; }
+
+document.getElementById('saveInv').addEventListener('click', ()=>{ const id=document.getElementById('saveInv').dataset.id; const d=loadData(); d.purchases = d.purchases||[]; const rows = document.querySelectorAll('#invItems tbody tr'); if(rows.length===0){ alert('أضف صنف واحد على الأقل'); return; } const items = Array.from(rows).map(r=>({ productId: r.querySelector('.itemSel').value, qty: parseFloat(r.querySelector('.itemQty').value)||0, price: parseFloat(r.querySelector('.itemPrice').value)||0 })); const supId = document.getElementById('inv_supplier').value; const sup = (d.suppliers||[]).find(x=>x.id==supId); const tax = parseFloat(document.getElementById('inv_tax').value)||0; const totals = calcTotals(); if(id){ const idx = d.purchases.findIndex(x=>x.id==id); d.purchases[idx] = {...d.purchases[idx],items,tax,supplierId:supId,supplierName:sup?sup.name:'',total:totals.total}; } else { const nid = Date.now(); d.purchases.push({id:nid,items,tax,supplierId:supId,supplierName:sup?sup.name:'',total:totals.total}); // increase stock items.forEach(it=>{ const prod = (d.products||[]).find(p=>p.id==it.productId); if(prod){ prod.qty = (prod.qty||0) + it.qty; } }); } saveData(d); document.getElementById('invModal').style.display='none'; load(); });
+
+function editInv(id){ const d=loadData(); const inv=(d.purchases||[]).find(x=>x.id==id); if(inv) openInv(inv); }
+function delInv(id){ if(!confirm('حذف الفاتورة؟')) return; const d=loadData(); d.purchases = (d.purchases||[]).filter(x=>x.id!=id); saveData(d); load(); }
+document.getElementById('cancelInv').addEventListener('click', ()=>{ document.getElementById('invModal').style.display='none'; });
+</script></body></html>

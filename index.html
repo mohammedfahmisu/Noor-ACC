@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اللوحة - MicroPOS</title>
+<link rel="stylesheet" href="css/style.css"><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head><body class="rtl app">
+
+<div class="sidebar">
+  <div class="brand"><img src="assets/logo.svg" class="logo" alt="logo"><div><strong>MicroPOS</strong><div class="muted small">v2.0</div></div></div>
+  <ul class="nav">
+    <li><a href="index.html"><i class="fa fa-home"></i> اللوحة</a></li>
+    <li><a href="inventory.html"><i class="fa fa-box"></i> المخزون</a></li>
+    <li><a href="customers.html"><i class="fa fa-users"></i> العملاء</a></li>
+    <li><a href="suppliers.html"><i class="fa fa-truck"></i> الموردون</a></li>
+    <li><a href="sales.html"><i class="fa fa-file-invoice-dollar"></i> فواتير البيع</a></li>
+    <li><a href="purchases.html"><i class="fa fa-cart-shopping"></i> فواتير الشراء</a></li>
+    <li><a href="cash.html"><i class="fa fa-wallet"></i> الصندوق والدفعات</a></li>
+    <li><a href="expenses.html"><i class="fa fa-money-bill-wave"></i> المصروفات</a></li>
+    <li><a href="reports.html"><i class="fa fa-chart-line"></i> التقارير</a></li>
+    <li><a href="settings.html"><i class="fa fa-gear"></i> الإعدادات</a></li>
+    <li><a href="login.html" id="logoutBtn" class="danger"><i class="fa fa-sign-out-alt"></i> تسجيل خروج</a></li>
+  </ul>
+</div>
+
+<div class="main">
+  <header class="topbar card">
+    <div class="left">
+      <h2 id="storeName">MicroPOS</h2>
+      <div class="muted small" id="storeInfo"></div>
+    </div>
+    <div class="right">
+      <button class="btn ghost" id="backupBtn">💾 تصدير نسخة</button>
+      <button class="btn ghost" id="importBtn">📂 استيراد</button>
+      <input type="file" id="importFile" style="display:none"/>
+    </div>
+  </header>
+  <main class="container">
+    <section class="card welcome">
+      <h3>مرحباً بك 👋</h3>
+      <p class="muted">نظام محاسبة مصغر بالعربية، واجهة داكنة حديثة.</p>
+      <div class="grid">
+        <div class="stat card"><div class="label">مجموع المنتجات</div><div id="statProducts" class="big">0</div></div>
+        <div class="stat card"><div class="label">رصيد الصندوق</div><div id="statCash" class="big">0</div></div>
+        <div class="stat card"><div class="label">إجمالي العملاء</div><div id="statCustomers" class="big">0</div></div>
+        <div class="stat card"><div class="label">إجمالي الموردين</div><div id="statSuppliers" class="big">0</div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+
+<script>
+if(localStorage.getItem('micropos_user')!=='admin'){ location.href='login.html'; }
+function loadData(){ return JSON.parse(localStorage.getItem('micropos_data')||'{}'); }
+function saveData(d){ localStorage.setItem('micropos_data', JSON.stringify(d)); }
+document.getElementById && document.getElementById('logoutBtn') && (document.getElementById('logoutBtn').addEventListener('click', function(){ localStorage.removeItem('micropos_user'); location.href='login.html'; }));
+</script>
+
+<script>
+function load(){ const d=loadData(); document.getElementById('statProducts').textContent=(d.products||[]).length; document.getElementById('statCustomers').textContent=(d.customers||[]).length; document.getElementById('statSuppliers').textContent=(d.suppliers||[]).length; document.getElementById('statCash').textContent = (d.cash||[]).reduce((s,t)=>s+(t.type==='in'?t.amount:-t.amount),0); const s=(d.settings||{}); document.getElementById('storeName').textContent = s.storeName || 'MicroPOS'; document.getElementById('storeInfo').textContent = (s.currency||'₪') + ' | ضريبة: ' + (s.tax||0) + '%'; }
+load();
+
+document.getElementById('backupBtn').addEventListener('click', function(){ const data = localStorage.getItem('micropos_data')||'{}'; const blob = new Blob([data],{type:'application/json'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='micropos_backup.json'; a.click(); });
+document.getElementById('importBtn').addEventListener('click', function(){ document.getElementById('importFile').click(); });
+document.getElementById('importFile').addEventListener('change', function(e){ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload = ()=> { try{ JSON.parse(r.result); localStorage.setItem('micropos_data', r.result); alert('تم استيراد البيانات'); location.reload(); } catch(e){ alert('ملف غير صالح'); } }; r.readAsText(f); });
+</script>
+</body></html>
